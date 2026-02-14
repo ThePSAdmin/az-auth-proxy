@@ -1,0 +1,35 @@
+services:
+  az-auth-proxy:
+    build: .
+    ports:
+      - "8080:8080"
+    volumes:
+      - ${HOME}/.azure:/root/.azure:ro
+    environment:
+      - AZ_AUTH_PROXY_HEADER=${AZ_AUTH_PROXY_HEADER:-my-secret}
+    healthcheck:
+      test: ["CMD", "az-auth-proxy", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Example application consuming the proxy.
+  # Uncomment and replace with your actual app image.
+  #
+  # example-app:
+  #   image: your-app:latest
+  #   environment:
+  #     - IDENTITY_ENDPOINT=http://az-auth-proxy:8080
+  #     - IDENTITY_HEADER=${AZ_AUTH_PROXY_HEADER:-my-secret}
+  #   depends_on:
+  #     az-auth-proxy:
+  #       condition: service_healthy
+
+# --- Windows / Host Binary Mode ---
+# Instead of building the container, run the binary on the host:
+#   go build -o az-auth-proxy . && ./az-auth-proxy
+#
+# Then configure your containers to reach the host:
+#   environment:
+#     - IDENTITY_ENDPOINT=http://host.docker.internal:8080
+#     - IDENTITY_HEADER=my-secret

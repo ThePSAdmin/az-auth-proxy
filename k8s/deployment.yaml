@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: az-auth-proxy
+  labels:
+    app: az-auth-proxy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: az-auth-proxy
+  template:
+    metadata:
+      labels:
+        app: az-auth-proxy
+    spec:
+      containers:
+        - name: az-auth-proxy
+          image: az-auth-proxy:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: AZ_AUTH_PROXY_HEADER
+              valueFrom:
+                secretKeyRef:
+                  name: az-auth-proxy
+                  key: identity-header
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          volumeMounts:
+            - name: azure-config
+              mountPath: /root/.azure
+              readOnly: true
+      volumes:
+        - name: azure-config
+          hostPath:
+            path: /home/USER/.azure  # Replace USER with your username
+            type: Directory
