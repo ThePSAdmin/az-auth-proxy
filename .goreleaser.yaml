@@ -48,6 +48,7 @@ dockers:
     dockerfile: Dockerfile.goreleaser
     build_flag_templates:
       - "--platform=linux/amd64"
+      - "--provenance=false"
     goarch: amd64
   - image_templates:
       - "ghcr.io/thepsadmin/az-auth-proxy:{{ .Version }}-arm64"
@@ -55,6 +56,7 @@ dockers:
     dockerfile: Dockerfile.goreleaser
     build_flag_templates:
       - "--platform=linux/arm64"
+      - "--provenance=false"
     goarch: arm64
 
 docker_manifests:
