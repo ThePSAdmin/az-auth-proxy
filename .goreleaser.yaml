@@ -1,0 +1,82 @@
+version: 2
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w
+
+archives:
+  - formats:
+      - tar.gz
+    name_template: >-
+      {{ .ProjectName }}_
+      {{- .Version }}_
+      {{- .Os }}_
+      {{- .Arch }}
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+
+checksum:
+  name_template: 'checksums.txt'
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - '^docs:'
+      - '^test:'
+      - '^chore:'
+
+dockers:
+  - image_templates:
+      - "ghcr.io/thepsadmin/az-auth-proxy:{{ .Version }}-amd64"
+    use: buildx
+    dockerfile: Dockerfile.goreleaser
+    build_flag_templates:
+      - "--platform=linux/amd64"
+    goarch: amd64
+  - image_templates:
+      - "ghcr.io/thepsadmin/az-auth-proxy:{{ .Version }}-arm64"
+    use: buildx
+    dockerfile: Dockerfile.goreleaser
+    build_flag_templates:
+      - "--platform=linux/arm64"
+    goarch: arm64
+
+docker_manifests:
+  - name_template: "ghcr.io/thepsadmin/az-auth-proxy:{{ .Version }}"
+    image_templates:
+      - "ghcr.io/thepsadmin/az-auth-proxy:{{ .Version }}-amd64"
+      - "ghcr.io/thepsadmin/az-auth-proxy:{{ .Version }}-arm64"
+  - name_template: "ghcr.io/thepsadmin/az-auth-proxy:latest"
+    image_templates:
+      - "ghcr.io/thepsadmin/az-auth-proxy:{{ .Version }}-amd64"
+      - "ghcr.io/thepsadmin/az-auth-proxy:{{ .Version }}-arm64"
+
+brews:
+  - repository:
+      owner: thepsadmin
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    directory: Formula
+    homepage: "https://github.com/thepsadmin/az-auth-proxy"
+    description: "Local dev proxy that emulates Azure App Service Managed Identity for containers"
+    license: "MIT"
+    test: |
+      system "#{bin}/az-auth-proxy", "healthcheck"
+    install: |
+      bin.install "az-auth-proxy"
